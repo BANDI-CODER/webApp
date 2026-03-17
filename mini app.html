@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hamster Kombat — Звёздная версия</title>
+    <style>
+        /* ========== СТИЛИ (полностью скопированы из предыдущей версии) ========== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+            user-select: none;
+        }
+
+        body {
+            min-height: 100vh;
+            background: radial-gradient(circle at 20% 20%, #0d0b1a, #030014);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 12px;
+        }
+
+        .game-container {
+            max-width: 440px;
+            width: 100%;
+            background: rgba(8, 6, 16, 0.85);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-radius: 48px;
+            border: 1px solid rgba(255, 215, 0, 0.25);
+            box-shadow: 0 30px 60px -10px #000000cc, 0 0 0 1px rgba(255, 215, 0, 0.2) inset;
+            padding: 24px 18px 28px;
+        }
+
+        /* Верхняя панель со звёздами */
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 100px;
+            padding: 10px 18px 10px 22px;
+            margin-bottom: 18px;
+            border: 1px solid rgba(255, 215, 0, 0.2);
+            box-shadow: 0 6px 0 #05070c;
+        }
+
+        .balance {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 28px;
+            font-weight: 800;
+            background: linear-gradient(145deg, #ffe484, #f0b400);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 0 0 15px #ffb347;
+        }
+
+        .balance span {
+            font-size: 32px;
+            background: none;
+            -webkit-text-fill-color: initial;
+            color: #ffd966;
+        }
+
+        .energy-panel {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: #1b1a33;
+            padding: 6px 18px;
+            border-radius: 40px;
+            border: 1px solid #4a3f7a;
+        }
+
+        .energy-icon {
+            font-size: 20px;
+        }
+
+        .energy-value {
+            font-weight: 700;
+            color: #c084fc;
+            text-shadow: 0 0 8px #a855f7;
+        }
+
+        .energy-max {
+            color: #6b7280;
+            font-weight: 500;
+        }
+
+        /* Сила клика */
+        .power-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 40px;
+            padding: 8px 18px;
+            margin-bottom: 12px;
+            border: 1px dashed #ffd96655;
+        }
+
+        .power-label {
+            color: #9ca3af;
+            font-weight: 500;
+        }
+
+        .power-value {
+            color: #fbbf24;
+            font-weight: 700;
+            font-size: 18px;
+            text-shadow: 0 0 5px #f59e0b;
+        }
+
+        /* Секция хомяка со звёздным кольцом */
+        .hamster-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 6px 0 8px;
+            position: relative;
+        }
+
+        .star-ring {
+            position: relative;
+            width: 280px;
+            height: 280px;
+            border-radius: 50%;
+            background: rgba(42, 47, 64, 0.3);
+            box-shadow: 0 0 40px rgba(255, 215, 0, 0.5), inset 0 0 30px rgba(255, 215, 0, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: starPulse 3s infinite ease-in-out;
+        }
+
+        @keyframes starPulse {
+            0% { box-shadow: 0 0 40px rgba(255, 215, 0, 0.5), inset 0 0 30px rgba(255, 215, 0, 0.3); }
+            50% { box-shadow: 0 0 70px rgba(255, 200, 0, 0.9), inset 0 0 50px rgba(255, 200, 0, 0.6); }
+            100% { box-shadow: 0 0 40px rgba(255, 215, 0, 0.5), inset 0 0 30px rgba(255, 215, 0, 0.3); }
+        }
+
+        .star-particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: gold;
+            border-radius: 50%;
+            box-shadow: 0 0 10px gold;
+            pointer-events: none;
+            opacity: 0.6;
+        }
+
+        .star-particle:nth-child(1) { top: 10%; left: 20%; animation: twinkle 2s infinite; }
+        .star-particle:nth-child(2) { top: 15%; right: 25%; animation: twinkle 2.5s infinite; }
+        .star-particle:nth-child(3) { bottom: 20%; left: 15%; animation: twinkle 1.8s infinite; }
+        .star-particle:nth-child(4) { bottom: 10%; right: 20%; animation: twinkle 3s infinite; }
+        .star-particle:nth-child(5) { top: 40%; right: 10%; animation: twinkle 2.2s infinite; }
+        .star-particle:nth-child(6) { bottom: 30%; left: 25%; animation: twinkle 2.7s infinite; }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.2; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.5); }
+        }
+
+        .hamster {
+            position: relative;
+            width: 200px;
+            height: 200px;
+            cursor: pointer;
+            transition: transform 0.1s ease;
+            transform-origin: center;
+            z-index: 5;
+        }
+
+        .hamster:active {
+            transform: scale(0.92);
+        }
+
+        .face {
+            position: absolute;
+            width: 160px;
+            height: 140px;
+            background: radial-gradient(circle at 30% 30%, #f3b27a, #c97e4e);
+            border-radius: 50% 50% 45% 45%;
+            top: 30px;
+            left: 20px;
+            box-shadow: 0 8px 0 #8b5a3c;
+        }
+
+        .ear {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            background: radial-gradient(circle at 30% 30%, #e5a46b, #b56d3b);
+            border-radius: 80% 20% 50% 50%;
+            top: 5px;
+            box-shadow: 0 4px 0 #7b4f2e;
+        }
+
+        .ear.left { left: 30px; transform: rotate(-20deg); }
+        .ear.right { right: 30px; transform: rotate(20deg); }
+        .ear::after {
+            content: '';
+            position: absolute;
+            width: 25px;
+            height: 25px;
+            background: #f0a5c0;
+            border-radius: 50%;
+            top: 10px;
+            left: 10px;
+            opacity: 0.6;
+        }
+
+        .eye {
+            position: absolute;
+            width: 30px;
+            height: 35px;
+            background: white;
+            border-radius: 50%;
+            top: 60px;
+            box-shadow: 0 4px 0 #a0a0a0;
+        }
+
+        .eye.left { left: 45px; }
+        .eye.right { right: 45px; }
+        .eye::after {
+            content: '';
+            position: absolute;
+            width: 15px;
+            height: 20px;
+            background: #2b1e0e;
+            border-radius: 50%;
+            top: 8px;
+            left: 8px;
+        }
+        .eye::before {
+            content: '';
+            position: absolute;
+            width: 6px;
+            height: 6px;
+            background: white;
+            border-radius: 50%;
+            top: 12px;
+            left: 12px;
+            z-index: 2;
+        }
+
+        .nose {
+            position: absolute;
+            width: 30px;
+            height: 25px;
+            background: #e06666;
+            border-radius: 40% 40% 30% 30%;
+            top: 95px;
+            left: 85px;
+            box-shadow: 0 3px 0 #8b4b4b;
+        }
+
+        .whisker {
+            position: absolute;
+            width: 40px;
+            height: 2px;
+            background: #ddd;
+            top: 105px;
+            opacity: 0.7;
+        }
+        .whisker.left1 { left: 20px; transform: rotate(15deg); }
+        .whisker.left2 { left: 18px; top: 115px; transform: rotate(-10deg); }
+        .whisker.right1 { right: 20px; transform: rotate(-15deg); }
+        .whisker.right2 { right: 18px; top: 115px; transform: rotate(10deg); }
+
+        .click-effect {
+            position: absolute;
+            top: 20%;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 48px;
+            font-weight: 900;
+            color: #fbbf24;
+            text-shadow: 0 0 20px #ffa500, 0 0 40px #ff8c00;
+            pointer-events: none;
+            opacity: 0;
+            animation: floatUp 0.8s forwards;
+            z-index: 10;
+        }
+
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateX(-50%) translateY(-80px) scale(1.5); }
+        }
+
+        .energy-bar-container {
+            width: 100%;
+            height: 20px;
+            background: #1e1a33;
+            border-radius: 999px;
+            margin: 16px 0 20px;
+            border: 1px solid #4a3f7a;
+            overflow: hidden;
+            box-shadow: inset 0 2px 4px #00000080;
+        }
+
+        .energy-bar-fill {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, #facc15, #f97316);
+            border-radius: 999px;
+            transition: width 0.2s ease;
+            box-shadow: 0 0 12px #fbbf24;
+        }
+
+        /* Ежедневный бонус */
+        .daily-bonus {
+            background: linear-gradient(145deg, #2a2355, #1a1540);
+            border-radius: 30px;
+            padding: 16px;
+            margin-bottom: 20px;
+            border: 1px solid #ffd96655;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .bonus-info h3 { color: white; font-size: 18px; }
+        .bonus-info p { color: #fbbf24; font-size: 14px; }
+        .bonus-button {
+            background: gold;
+            color: #1a1540;
+            font-weight: 700;
+            padding: 10px 20px;
+            border-radius: 40px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .bonus-button:active { transform: scale(0.95); }
+        .bonus-button.collected { opacity: 0.5; pointer-events: none; }
+
+        /* Акции (Limited Offers) */
+        .offers-section {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 30px;
+            padding: 16px;
+            margin-bottom: 20px;
+        }
+
+        .offers-title {
+            color: gold;
+            font-size: 18px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .offer-card {
+            background: #2a2355;
+            border-radius: 20px;
+            padding: 12px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border: 1px solid #ffd966;
+            animation: offerPulse 2s infinite;
+        }
+
+        @keyframes offerPulse {
+            0% { border-color: #ffd966; }
+            50% { border-color: #ffaa00; box-shadow: 0 0 15px gold; }
+            100% { border-color: #ffd966; }
+        }
+
+        .offer-info h4 { color: white; }
+        .offer-info p { color: #fbbf24; font-size: 14px; }
+        .offer-timer { color: #ff6b6b; font-size: 13px; }
+        .offer-buy {
+            background: gold;
+            color: #1a1540;
+            font-weight: 700;
+            padding: 8px 16px;
+            border-radius: 30px;
+            border: none;
+            cursor: pointer;
+        }
+
+        /* Лиги */
+        .league-section {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 30px;
+            padding: 16px;
+            margin-bottom: 20px;
+        }
+
+        .league-header {
+            display: flex;
+            justify-content: space-between;
+            color: white;
+            margin-bottom: 10px;
+        }
+
+        .league-progress {
+            width: 100%;
+            height: 8px;
+            background: #1e1a33;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .league-progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, gold, orange);
+        }
+
+        /* Достижения */
+        .achievements {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        .achievement {
+            background: #1e1a33;
+            border-radius: 20px;
+            padding: 12px;
+            text-align: center;
+            border: 1px solid #4a3f7a;
+        }
+
+        .achievement-icon { font-size: 24px; }
+        .achievement-name { color: #9ca3af; font-size: 12px; }
+        .achievement-progress { color: gold; font-size: 14px; }
+
+        .stars-shop {
+            background: linear-gradient(145deg, #2a2355, #1a1540);
+            border-radius: 30px;
+            padding: 16px;
+            margin-bottom: 20px;
+        }
+
+        .stars-shop-title {
+            color: gold;
+            font-size: 18px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .stars-product {
+            background: #1e1a33;
+            border-radius: 20px;
+            padding: 12px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .stars-product-info h4 { color: white; }
+        .stars-product-info p { color: #c084fc; font-size: 14px; }
+
+        .stars-buy-button {
+            background: linear-gradient(145deg, #8b5cf6, #6d28d9);
+            color: white;
+            font-weight: 700;
+            padding: 8px 16px;
+            border-radius: 30px;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        /* Блок друзей (рейтинг и подарки) */
+        .friends-section {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 30px;
+            padding: 16px;
+            margin-bottom: 20px;
+        }
+
+        .friends-title {
+            color: gold;
+            font-size: 18px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .rating-list {
+            list-style: none;
+            margin-bottom: 16px;
+        }
+
+        .rating-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 12px;
+            background: #1e1a33;
+            border-radius: 20px;
+            margin-bottom: 8px;
+            border: 1px solid #4a3f7a;
+        }
+
+        .rating-name {
+            color: white;
+            font-weight: 600;
+        }
+
+        .rating-stars {
+            color: gold;
+        }
+
+        .friend-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 12px;
+            background: #1e1a33;
+            border-radius: 20px;
+            margin-bottom: 8px;
+        }
+
+        .friend-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .friend-avatar {
+            font-size: 24px;
+        }
+
+        .friend-name {
+            color: white;
+            font-weight: 600;
+        }
+
+        .friend-stars {
+            color: gold;
+        }
+
+        .gift-button {
+            background: gold;
+            color: #1a1540;
+            border: none;
+            border-radius: 30px;
+            padding: 6px 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .gift-button:active { transform: scale(0.95); }
+        .gift-button:disabled { opacity: 0.3; pointer-events: none; }
+
+        /* Блок акций (инвестиции) */
+        .stocks-section {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 30px;
+            padding: 16px;
+            margin-bottom: 20px;
+        }
+
+        .stocks-title {
+            color: gold;
+            font-size: 18px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .stock-card {
+            background: #1e1a33;
+            border-radius: 20px;
+            padding: 12px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border: 1px solid #4a3f7a;
+        }
+
+        .stock-info h4 { color: white; }
+        .stock-info p { color: #fbbf24; font-size: 14px; }
+        .stock-price { color: #c084fc; font-weight: 700; }
+        .buy-stock-button {
+            background: gold;
+            color: #1a1540;
+            border: none;
+            border-radius: 30px;
+            padding: 8px 16px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .portfolio {
+            margin-top: 20px;
+            background: #1b1a33;
+            border-radius: 20px;
+            padding: 12px;
+        }
+
+        .portfolio h4 { color: white; margin-bottom: 8px; }
+        .portfolio-item {
+            display: flex;
+            justify-content: space-between;
+            color: #9ca3af;
+            font-size: 14px;
+            margin-bottom: 4px;
+        }
+
+        /* Улучшения */
+        .upgrades-title {
+            color: #fff;
+            font-size: 18px;
+            font-weight: 700;
+            margin: 28px 0 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .upgrades-title span {
+            background: gold;
+            color: #0b0d15;
+            padding: 2px 12px;
+            border-radius: 40px;
+            font-size: 14px;
+        }
+
+        .upgrades-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 14px;
+        }
+
+        .upgrade-card {
+            background: #1b1a33;
+            border-radius: 26px;
+            padding: 16px 10px;
+            border: 1px solid #4a3f7a;
+            box-shadow: 0 8px 0 #0f121b;
+            transition: all 0.1s;
+            cursor: pointer;
+            text-align: center;
+        }
+
+        .upgrade-card:active {
+            transform: translateY(4px);
+            box-shadow: 0 4px 0 #0f121b;
+        }
+
+        .upgrade-card.disabled {
+            opacity: 0.5;
+            pointer-events: none;
+            filter: grayscale(0.6);
+        }
+
+        .upgrade-emoji { font-size: 32px; display: block; margin-bottom: 6px; }
+        .upgrade-name { font-weight: 700; color: #fff; font-size: 16px; }
+        .upgrade-level { color: gold; font-size: 14px; margin: 6px 0 2px; }
+        .upgrade-effect { color: #9ca3af; font-size: 13px; margin-bottom: 8px; }
+        .upgrade-price {
+            background: #2a3457;
+            display: inline-block;
+            padding: 6px 16px;
+            border-radius: 40px;
+            color: #ffd966;
+            font-weight: 700;
+            font-size: 15px;
+            border: 1px solid #fbbf2450;
+        }
+
+        /* Нижняя навигация (рабочие вкладки) */
+        .footer-nav {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 32px;
+            color: #6b7280;
+            font-weight: 600;
+            font-size: 13px;
+            border-top: 1px solid #2a314a;
+            padding-top: 20px;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            transition: color 0.2s;
+            cursor: pointer;
+        }
+
+        .nav-item.active { color: gold; }
+        .nav-icon { font-size: 22px; }
+
+        /* Скрытие/показ разделов */
+        .section {
+            display: none;
+        }
+        .section.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <!-- Верхняя панель (всегда видна) -->
+        <div class="top-bar">
+            <div class="balance">
+                <span>⭐</span>
+                <span id="balanceDisplay">0.00000</span>
+            </div>
+            <div class="energy-panel">
+                <span class="energy-icon">⚡</span>
+                <span class="energy-value" id="energyCurrent">1000</span>
+                <span class="energy-max" id="energyMax">/1000</span>
+            </div>
+        </div>
+
+        <!-- ========== РАЗДЕЛЫ (переключаются вкладками) ========== -->
+
+        <!-- Главная -->
+        <div id="homeSection" class="section active">
+            <!-- Сила клика -->
+            <div class="power-info">
+                <span class="power-label">⭐ Сила клика</span>
+                <span class="power-value" id="profitPerClickDisplay">0.00001</span>
+            </div>
+
+            <!-- Хомяк -->
+            <div class="hamster-section">
+                <div class="star-ring">
+                    <div class="star-particle"></div>
+                    <div class="star-particle"></div>
+                    <div class="star-particle"></div>
+                    <div class="star-particle"></div>
+                    <div class="star-particle"></div>
+                    <div class="star-particle"></div>
+                    <div class="hamster" id="hamster">
+                        <div class="ear left"></div>
+                        <div class="ear right"></div>
+                        <div class="face"></div>
+                        <div class="eye left"></div>
+                        <div class="eye right"></div>
+                        <div class="nose"></div>
+                        <div class="whisker left1"></div>
+                        <div class="whisker left2"></div>
+                        <div class="whisker right1"></div>
+                        <div class="whisker right2"></div>
+                    </div>
+                </div>
+                <div class="click-effect" id="clickEffect">+0.00001</div>
+            </div>
+
+            <!-- Шкала энергии -->
+            <div class="energy-bar-container">
+                <div class="energy-bar-fill" id="energyBar" style="width: 100%;"></div>
+            </div>
+
+            <!-- Акции (Limited Offers) с таймером -->
+            <div class="offers-section">
+                <div class="offers-title">
+                    🔥 Горячие предложения <span id="offerTimer">15:00</span>
+                </div>
+                <div class="offer-card">
+                    <div class="offer-info">
+                        <h4>Удвоенная сила</h4>
+                        <p>+100% к клику на 1 час</p>
+                        <span class="offer-timer" id="offer1Timer">Осталось: 14:32</span>
+                    </div>
+                    <button class="offer-buy" id="buyOffer1Btn">100 ⭐</button>
+                </div>
+                <div class="offer-card">
+                    <div class="offer-info">
+                        <h4>Звёздный дождь</h4>
+                        <p>Мгновенно +0.05 ⭐</p>
+                        <span class="offer-timer" id="offer2Timer">Осталось: 45:12</span>
+                    </div>
+                    <button class="offer-buy" id="buyOffer2Btn">200 ⭐</button>
+                </div>
+            </div>
+
+            <!-- Лиги -->
+            <div class="league-section">
+                <div class="league-header">
+                    <span>🌌 Ваша лига: Бронзовая</span>
+                    <span id="leagueProgress">⭐ 450 / 1000</span>
+                </div>
+                <div class="league-progress">
+                    <div class="league-progress-fill" id="leagueFill" style="width: 45%;"></div>
+                </div>
+                <p style="color: #9ca3af; margin-top: 8px;" id="leagueNext">До Серебряной лиги: 550 ⭐</p>
+            </div>
+
+            <!-- Достижения -->
+            <div class="achievements">
+                <div class="achievement">
+                    <div class="achievement-icon">👆</div>
+                    <div class="achievement-name">1000 кликов</div>
+                    <div class="achievement-progress" id="clickAchiev">342/1000</div>
+                </div>
+                <div class="achievement">
+                    <div class="achievement-icon">⭐</div>
+                    <div class="achievement-name">Звёздный collector</div>
+                    <div class="achievement-progress" id="starAchiev">0.45/1.00</div>
+                </div>
+                <div class="achievement">
+                    <div class="achievement-icon">⚡</div>
+                    <div class="achievement-name">Энергия</div>
+                    <div class="achievement-progress" id="energyAchiev">Ур. 3</div>
+                </div>
+            </div>
+
+            <!-- Улучшения -->
+            <div class="upgrades-title">
+                📈 Улучшения хомяка <span id="totalProfitPerSec">0.00000/сек</span>
+            </div>
+            <div class="upgrades-grid" id="upgradesGrid"></div>
+        </div>
+
+        <!-- Акции (инвестиции) -->
+        <div id="stocksSection" class="section">
+            <div class="stocks-section">
+                <div class="stocks-title">📈 Рынок акций</div>
+                <div id="stocksContainer"></div>
+                <div class="portfolio" id="portfolioContainer">
+                    <h4>📊 Мой портфель</h4>
+                    <div id="portfolioList"></div>
+                    <div style="color: gold; margin-top: 8px;" id="totalPortfolioValue">Общая стоимость: 0 ⭐</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Друзья -->
+        <div id="friendsSection" class="section">
+            <div class="friends-section">
+                <div class="friends-title">🌟 Рейтинг друзей</div>
+                <ul class="rating-list" id="ratingList"></ul>
+                <div class="friends-title">👥 Друзья (можно подарить звезду)</div>
+                <div id="friendsContainer"></div>
+            </div>
+        </div>
+
+        <!-- Бонусы -->
+        <div id="bonusSection" class="section">
+            <!-- Ежедневный бонус -->
+            <div class="daily-bonus" id="dailyBonus">
+                <div class="bonus-info">
+                    <h3>⭐ Ежедневный бонус</h3>
+                    <p>День 1: +0.00100 ⭐</p>
+                </div>
+                <button class="bonus-button" id="claimBonusBtn">Забрать</button>
+            </div>
+            <!-- Магазин за Telegram Stars (можно оставить здесь) -->
+            <div class="stars-shop">
+                <div class="stars-shop-title">💎 Купить звёзды за Telegram Stars</div>
+                <div class="stars-product">
+                    <div class="stars-product-info">
+                        <h4>500 ⭐ внутри игры</h4>
+                        <p>Цена: 50 ⭐️ Telegram Stars</p>
+                    </div>
+                    <button class="stars-buy-button" onclick="alert('Демо: здесь будет открываться платежное окно Telegram.')">⭐️ Купить</button>
+                </div>
+                <div class="stars-product">
+                    <div class="stars-product-info">
+                        <h4>2000 ⭐ внутри игры</h4>
+                        <p>Цена: 180 ⭐️ Telegram Stars</p>
+                    </div>
+                    <button class="stars-buy-button" onclick="alert('Демо: создание инвойса через Bot API.')">⭐️ Купить</button>
+                </div>
+                <div class="stars-product">
+                    <div class="stars-product-info">
+                        <h4>VIP навсегда</h4>
+                        <p>Цена: 1000 ⭐️ Telegram Stars</p>
+                    </div>
+                    <button class="stars-buy-button" onclick="alert('Демо: подписки через Telegram.')">⭐️ Купить</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Нижняя навигация (рабочие вкладки) -->
+        <div class="footer-nav">
+            <div class="nav-item active" data-tab="home"><span class="nav-icon">🏠</span><span>Главная</span></div>
+            <div class="nav-item" data-tab="stocks"><span class="nav-icon">📈</span><span>Акции</span></div>
+            <div class="nav-item" data-tab="friends"><span class="nav-icon">👥</span><span>Друзья</span></div>
+            <div class="nav-item" data-tab="bonus"><span class="nav-icon">🎁</span><span>Бонусы</span></div>
+        </div>
+    </div>
+
+    <!-- Подключение внешнего JS-файла -->
+    <script src="mini app.js"></script>
+</body>
+</html>
